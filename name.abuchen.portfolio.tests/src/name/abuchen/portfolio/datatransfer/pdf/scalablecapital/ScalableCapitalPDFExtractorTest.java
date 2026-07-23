@@ -2481,4 +2481,106 @@ public class ScalableCapitalPDFExtractorTest
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
+    @Test
+    public void testKontoauszugDividende01()
+    {
+        var extractor = new ScalableCapitalPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "KontoauszugDividende01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(2L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(2L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(4));
+        new AssertImportActions().check(results, "EUR");
+
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B2NPKV68"), hasName("iShares J.P. Morgan USD Emerging Markets Bond (Dist)"), //
+                        hasCurrencyCode("EUR"))));
+
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B652H904"), hasName("iShares Emerging Markets Dividend (Dist)"), //
+                        hasCurrencyCode("EUR"))));
+
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-06-30"), //
+                        hasSource("KontoauszugDividende01.txt"), //
+                        hasAmount("EUR", 15.11))));
+
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2026-06-30"), //
+                        hasSource("KontoauszugDividende01.txt"), //
+                        hasAmount("EUR", 99.47))));
+    }
+
+    @Test
+    public void testKontoauszugBuy01()
+    {
+        var extractor = new ScalableCapitalPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "KontoauszugBuy01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(3L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(6));
+        new AssertImportActions().check(results, "EUR");
+
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-06-29"), //
+                        hasShares(1.11), //
+                        hasSource("KontoauszugBuy01.txt"), //
+                        hasAmount("EUR", 123.00))));
+                        
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-06-29"), //
+                        hasShares(4.70), //
+                        hasSource("KontoauszugBuy01.txt"), //
+                        hasAmount("EUR", 75.00))));
+
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2026-06-29"), //
+                        hasShares(0.85), //
+                        hasSource("KontoauszugBuy01.txt"), //
+                        hasAmount("EUR", 70.00))));
+    }
+
+    @Test
+    public void testKontoauszugSell01()
+    {
+        var extractor = new ScalableCapitalPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "KontoauszugSell01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(2));
+        new AssertImportActions().check(results, "EUR");
+
+        assertThat(results, hasItem(sale( //
+                        hasDate("2026-06-29"), //
+                        hasShares(1.11), //
+                        hasSource("KontoauszugSell01.txt"), //
+                        hasAmount("EUR", 123.00))));
+    }
+
 }

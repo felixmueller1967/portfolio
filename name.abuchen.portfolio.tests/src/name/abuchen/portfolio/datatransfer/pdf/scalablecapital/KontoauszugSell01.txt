@@ -1,0 +1,5 @@
+Verrechnungskonto
+
+Buchung Wertstellung Beschreibung Betrag
+25.06.2026 29.06.2026 Verkauf eines Finanzinstruments +123,00 EUR
+1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64)

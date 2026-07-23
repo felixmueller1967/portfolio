@@ -482,7 +482,7 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
     private void addAccountStatementTransaction()
     {
-        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement)");
+        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement|Kontoauszug)");
         this.addDocumentTyp(type);
 
         // @formatter:off
@@ -566,6 +566,56 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         })
 
                         .wrap(TransactionItem::new));
+
+        // @formatter:off
+        // 29.06.2026 30.06.2026 Kapitalmaßnahme Ausschüttungen 
+        // iShares Emerging Markets Dividend (Dist) (IE00B652H904) +99,47 EUR
+        // @formatter:on
+        var dividendBlock = new Block(
+                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Kapitalma.nahme Aussch.ttungen) \\+[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        type.addBlock(dividendBlock);
+        dividendBlock.set(new Transaction<AccountTransaction>()
+
+                        .subject(() -> new AccountTransaction(AccountTransaction.Type.DIVIDENDS))
+
+                        .section("date", "amount", "currency", "name", "isin") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (Kapitalma.nahme Aussch.ttungen) \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                        .match("^(?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                        .assign((t, v) -> {
+                            t.setDateTime(asDate(v.get("date")));
+                            t.setAmount(asAmount(v.get("amount")));
+                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+                            t.setSecurity(getOrCreateSecurity(v));
+                        })
+
+                        .wrap(TransactionItem::new));
+
+        // @formatter:off
+        // 25.06.2026 29.06.2026 Kauf eines Finanzinstruments -123,00 EUR
+        // 1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64)
+        // @formatter:on
+        var buySellBlock = new Block(
+                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} ((Kauf|Verkauf) eines Finanzinstruments) [\\-|\\+][\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        type.addBlock(buySellBlock);
+        buySellBlock.set(new Transaction<BuySellEntry>()
+
+                        .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
+
+                        .section("date", "type", "amount", "currency", "shares", "name", "isin") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Kauf|Verkauf)) eines Finanzinstruments [\\-|\\+](?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                        .match("^(?<shares>[\\.,\\d]+) Stk\\. (?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                        .assign((t, v) -> {
+                            if ("Verkauf".equals(v.get("type")))
+                                t.setType(PortfolioTransaction.Type.SELL);
+
+                            t.setDate(asDate(v.get("date")));
+                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+                            t.setAmount(asAmount(v.get("amount")));
+                            t.setShares(asShares(v.get("shares")));
+                            t.setSecurity(getOrCreateSecurity(v));
+                        })
+
+                        .wrap(BuySellEntryItem::new));
 
         // @formatter:off
         // 01.07.2025 30.06.2025 Erhaltene Zinsen +56,27 EUR
