@@ -1,9 +1,10 @@
 Verrechnungskonto
 
 Buchung Wertstellung Beschreibung Betrag
-25.06.2026 29.06.2026 Kauf eines Finanzinstruments -123,00 EUR
-1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64)
-25.06.2026 29.06.2026 Kauf eines Finanzinstruments -75,00 EUR
-4,70 Stk. iShares Emerging Markets Dividend (Dist) (IE00B652H904)
-25.06.2026 29.06.2026 Kauf eines Finanzinstruments -70,00 EUR
-0,85 Stk. iShares J.P. Morgan USD Emerging Markets Bond (Dist) (IE00B2NPKV68)
+25.06.2026 29.06.2026 Kauf eines Finanzinstruments -123,00 EUR 
+1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64) 
+25.06.2026 29.06.2026 Kauf eines Finanzinstruments -75,00 EUR 
+4,70 Stk. iShares Emerging Markets Dividend (Dist) (IE00B652H904) 
+25.06.2026 29.06.2026 Kauf eines Finanzinstruments -70,00 EUR 
+0,85 Stk. iShares J.P. Morgan USD Emerging Markets Bond (Dist)
+(IE00B2NPKV68) 

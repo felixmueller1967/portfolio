@@ -601,9 +601,8 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
                         .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
 
-                        .section("date", "type", "amount", "currency", "shares", "name", "isin") //
+                        .section("date", "type", "amount", "currency") //
                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Kauf|Verkauf)) eines Finanzinstruments [\\-|\\+](?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
-                        .match("^(?<shares>[\\.,\\d]+) Stk\\. (?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
                         .assign((t, v) -> {
                             if ("Verkauf".equals(v.get("type")))
                                 t.setType(PortfolioTransaction.Type.SELL);
@@ -611,9 +610,24 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                             t.setDate(asDate(v.get("date")));
                             t.setCurrencyCode(asCurrencyCode(v.get("currency")));
                             t.setAmount(asAmount(v.get("amount")));
-                            t.setShares(asShares(v.get("shares")));
-                            t.setSecurity(getOrCreateSecurity(v));
                         })
+
+                        .oneOf( //
+                                        section -> section //
+                                                        .attributes("shares", "name", "isin") //
+                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>.*)[\\s]+\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("shares", "name", "isin") //
+                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>.*)[\\s]*$") //
+                                                        .match("^\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }))
 
                         .wrap(BuySellEntryItem::new));
 
