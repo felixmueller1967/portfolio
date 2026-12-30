@@ -6,6 +6,7 @@ import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasAmount;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasCurrencyCode;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasDate;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasExDate;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.fee;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasFees;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasForexGrossValue;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasGrossValue;
@@ -2019,19 +2020,18 @@ public class ScalableCapitalPDFExtractorTest
         assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(9L));
         assertThat(countAccountTransfers(results), is(0L));
-        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
         assertThat(results.size(), is(9));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
-        assertThat(results, hasItem(withFailureMessage( //
-                        Messages.MsgErrorTransactionAlternativeDocumentRequired, //
+        assertThat(results, hasItem(
                         interest( //
                                         hasDate("2025-03-31"), //
                                         hasSource("Kontoauszug01.txt"), //
                                         hasNote(null), //
-                                        hasAmount("EUR", 13.69)))));
+                                        hasAmount("EUR", 13.69))));
 
         // assert transaction
         assertThat(results, hasItem(removal(hasDate("2025-04-04"), hasAmount("EUR", 4.99), //
@@ -2080,7 +2080,7 @@ public class ScalableCapitalPDFExtractorTest
         assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(4L));
         assertThat(countAccountTransfers(results), is(0L));
-        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
         assertThat(results.size(), is(4));
         new AssertImportActions().check(results, "EUR");
@@ -2090,13 +2090,12 @@ public class ScalableCapitalPDFExtractorTest
                         hasSource("Kontoauszug02.txt"), hasNote("Solidaritätszuschlag"))));
 
         // assert transaction
-        assertThat(results, hasItem(withFailureMessage( //
-                        Messages.MsgErrorTransactionAlternativeDocumentRequired, //
+        assertThat(results, hasItem(
                         interest( //
                                         hasDate("2025-06-30"), //
                                         hasSource("Kontoauszug02.txt"), //
                                         hasNote(null), //
-                                        hasAmount("EUR", 56.27)))));
+                                        hasAmount("EUR", 56.27))));
 
         // assert transaction
         assertThat(results, hasItem(taxes(hasDate("2025-06-30"), hasAmount("EUR", 14.07), //
@@ -2149,7 +2148,7 @@ public class ScalableCapitalPDFExtractorTest
         assertThat(countBuySell(results), is(0L));
         assertThat(countAccountTransactions(results), is(6L));
         assertThat(countAccountTransfers(results), is(0L));
-        assertThat(countItemsWithFailureMessage(results), is(1L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(2L));
         assertThat(results.size(), is(8));
         new AssertImportActions().check(results, "EUR");
@@ -2163,13 +2162,12 @@ public class ScalableCapitalPDFExtractorTest
                         hasSource("Kontoauszug04.txt"), hasNote("Überweisung"))));
 
         // assert transaction
-        assertThat(results, hasItem(withFailureMessage( //
-                        Messages.MsgErrorTransactionAlternativeDocumentRequired, //
+        assertThat(results, hasItem(
                         interest( //
                                         hasDate("2025-12-31"), //
                                         hasSource("Kontoauszug04.txt"), //
                                         hasNote(null), //
-                                        hasAmount("EUR", 50.36)))));
+                                        hasAmount("EUR", 50.36))));
 
         // assert transaction
         assertThat(results, hasItem(taxes(hasDate("2025-12-31"), hasAmount("EUR", 1.10), //
@@ -2508,15 +2506,17 @@ public class ScalableCapitalPDFExtractorTest
                         hasIsin("IE00B652H904"), hasName("iShares Emerging Markets Dividend (Dist)"), //
                         hasCurrencyCode("EUR"))));
 
-        assertThat(results, hasItem(dividend( //
-                        hasDate("2026-06-30"), //
-                        hasSource("KontoauszugDividende01.txt"), //
-                        hasAmount("EUR", 15.11))));
+        assertThat(results, hasItem(
+                        dividend( //
+                                        hasDate("2026-06-30"), //
+                                        hasSource("KontoauszugDividende01.txt"), //
+                                        hasAmount("EUR", 15.11))));
 
-        assertThat(results, hasItem(dividend( //
-                        hasDate("2026-06-30"), //
-                        hasSource("KontoauszugDividende01.txt"), //
-                        hasAmount("EUR", 99.47))));
+        assertThat(results, hasItem(
+                        dividend( //
+                                        hasDate("2026-06-30"), //
+                                        hasSource("KontoauszugDividende01.txt"), //
+                                        hasAmount("EUR", 99.47))));
     }
 
     @Test
@@ -2569,11 +2569,11 @@ public class ScalableCapitalPDFExtractorTest
         assertThat(errors, empty());
         assertThat(countSecurities(results), is(1L));
         assertThat(countBuySell(results), is(1L));
-        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransactions(results), is(1L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(2));
+        assertThat(results.size(), is(3));
         new AssertImportActions().check(results, "EUR");
 
         assertThat(results, hasItem(sale( //
@@ -2581,6 +2581,12 @@ public class ScalableCapitalPDFExtractorTest
                         hasShares(1.11), //
                         hasSource("KontoauszugSell01.txt"), //
                         hasAmount("EUR", 123.00))));
+
+        assertThat(results, hasItem(fee( //
+                        hasDate("2026-06-29"), //
+                        hasNote("Handelsgebühr"), //
+                        hasSource("KontoauszugSell01.txt"), //
+                        hasAmount("EUR", 0.99))));
     }
 
 }

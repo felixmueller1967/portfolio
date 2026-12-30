@@ -6352,4 +6352,59 @@ public class BaaderBankPDFExtractorTest
                                         hasAmount("EUR", 0.00), hasGrossValue("EUR", 0.00), //
                                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00)))));
     }
+    @Test
+    public void testPeriodenauszug18()
+    {
+        var extractor = new BaaderBankPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug18.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(2L));
+        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(6));
+        new AssertImportActions().check(results, "EUR");
+
+        // check security 1
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B4X9L533"), hasTicker(null), //
+                        hasName("HSBC MSCI WORLD UCITS ETF"), //
+                        hasCurrencyCode(null))));
+
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2025-11-25T00:00"), hasShares(8.664), //
+                        hasSource("Periodenauszug18.txt"), //
+                        hasAmount("EUR", 0.95), hasGrossValue("EUR", 0.95), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check security 2
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00BDFBTQ78"), hasTicker(null), //
+                        hasName("VANECK GL.MINING UC.ETF"), //
+                        hasCurrencyCode(null))));
+
+        assertThat(results, hasItem(sale( //
+                        hasDate("2025-11-28T00:00"), hasShares(9.452), //
+                        hasSource("Periodenauszug18.txt"), //
+                        hasAmount("EUR", 418.49), hasGrossValue("EUR", 418.49), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+
+        // check security 3
+        assertThat(results, hasItem(security( //
+                        hasIsin("IE00B652H904"), hasTicker(null), //
+                        hasName("ISHSV-EM DIVID.U.ETF DLD"), //
+                        hasCurrencyCode(null))));
+
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2025-11-28T00:00"), hasShares(41.0), //
+                        hasSource("Periodenauszug18.txt"), //
+                        hasAmount("EUR", 611.15), hasGrossValue("EUR", 611.15), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
+    }
 }

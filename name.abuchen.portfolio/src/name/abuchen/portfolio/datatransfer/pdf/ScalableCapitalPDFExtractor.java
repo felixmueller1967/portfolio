@@ -578,15 +578,41 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
                         .subject(() -> new AccountTransaction(AccountTransaction.Type.DIVIDENDS))
 
-                        .section("date", "amount", "currency", "name", "isin") //
+                        .section("date", "amount", "currency") //
                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (Kapitalma.nahme Aussch.ttungen) \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
-                        .match("^(?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
                         .assign((t, v) -> {
                             t.setDateTime(asDate(v.get("date")));
                             t.setAmount(asAmount(v.get("amount")));
                             t.setCurrencyCode(asCurrencyCode(v.get("currency")));
-                            t.setSecurity(getOrCreateSecurity(v));
                         })
+                        .oneOf( //
+                                        section -> section //
+                                                        .attributes("name", "isin") //
+                                                        .match("^(?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                            if (t.getSecurity() != null && !t.getCurrencyCode().equals(t.getSecurity().getCurrencyCode())) {
+                                                                t.addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
+                                                                    name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
+                                                                    name.abuchen.portfolio.money.Money.of(t.getCurrencyCode(), t.getAmount()),
+                                                                    name.abuchen.portfolio.money.Money.of(t.getSecurity().getCurrencyCode(), t.getAmount()),
+                                                                    java.math.BigDecimal.ONE));
+                                                            }
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin") //
+                                                        .match("^(?<name>.*)[\\s]*$") //
+                                                        .match("^\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                            if (t.getSecurity() != null && !t.getCurrencyCode().equals(t.getSecurity().getCurrencyCode())) {
+                                                                t.addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
+                                                                    name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
+                                                                    name.abuchen.portfolio.money.Money.of(t.getCurrencyCode(), t.getAmount()),
+                                                                    name.abuchen.portfolio.money.Money.of(t.getSecurity().getCurrencyCode(), t.getAmount()),
+                                                                    java.math.BigDecimal.ONE));
+                                                            }
+                                                        }))
 
                         .wrap(TransactionItem::new));
 
@@ -595,14 +621,14 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
         // 1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64)
         // @formatter:on
         var buySellBlock = new Block(
-                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} ((Kauf|Verkauf) eines Finanzinstruments) [\\-|\\+][\\.,\\d]+ [A-Z]{3}[\\s]*$");
+                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} ((Kauf|Verkauf) eines Finanzinstruments)[\\s]*[\\-|\\+][\\.,\\d]+[\\s]*[A-Z]{3}[\\s]*$");
         type.addBlock(buySellBlock);
         buySellBlock.set(new Transaction<BuySellEntry>()
 
                         .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
 
                         .section("date", "type", "amount", "currency") //
-                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Kauf|Verkauf)) eines Finanzinstruments [\\-|\\+](?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Kauf|Verkauf)) eines Finanzinstruments[\\s]*[\\-|\\+](?<amount>[\\.,\\d]+)[\\s]*(?<currency>[A-Z]{3})[\\s]*$") //
                         .assign((t, v) -> {
                             if ("Verkauf".equals(v.get("type")))
                                 t.setType(PortfolioTransaction.Type.SELL);
@@ -619,6 +645,17 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> {
                                                             t.setShares(asShares(v.get("shares")));
                                                             t.setSecurity(getOrCreateSecurity(v));
+                                                            if (t.getPortfolioTransaction().getSecurity() != null) {
+                                                                String txCurrency = t.getPortfolioTransaction().getCurrencyCode();
+                                                                String secCurrency = t.getPortfolioTransaction().getSecurity().getCurrencyCode();
+                                                                if (!txCurrency.equals(secCurrency)) {
+                                                                    t.getPortfolioTransaction().addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
+                                                                        name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
+                                                                        name.abuchen.portfolio.money.Money.of(txCurrency, t.getPortfolioTransaction().getAmount()),
+                                                                        name.abuchen.portfolio.money.Money.of(secCurrency, t.getPortfolioTransaction().getAmount()),
+                                                                        java.math.BigDecimal.ONE));
+                                                                }
+                                                            }
                                                         }),
                                         section -> section //
                                                         .attributes("shares", "name", "isin") //
@@ -627,10 +664,43 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                                                         .assign((t, v) -> {
                                                             t.setShares(asShares(v.get("shares")));
                                                             t.setSecurity(getOrCreateSecurity(v));
+                                                            if (t.getPortfolioTransaction().getSecurity() != null) {
+                                                                String txCurrency = t.getPortfolioTransaction().getCurrencyCode();
+                                                                String secCurrency = t.getPortfolioTransaction().getSecurity().getCurrencyCode();
+                                                                if (!txCurrency.equals(secCurrency)) {
+                                                                    t.getPortfolioTransaction().addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
+                                                                        name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
+                                                                        name.abuchen.portfolio.money.Money.of(txCurrency, t.getPortfolioTransaction().getAmount()),
+                                                                        name.abuchen.portfolio.money.Money.of(secCurrency, t.getPortfolioTransaction().getAmount()),
+                                                                        java.math.BigDecimal.ONE));
+                                                                }
+                                                            }
                                                         }))
 
                         .wrap(BuySellEntryItem::new));
 
+        // @formatter:off
+        // 05.01.2026 07.01.2026 Handelsgebühr -0,99 EUR
+        // @formatter:on
+        var feesBlock = new Block(
+                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Handelsgeb.hr) \\-[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        type.addBlock(feesBlock);
+        feesBlock.set(new Transaction<AccountTransaction>()
+
+                        .subject(() -> new AccountTransaction(AccountTransaction.Type.FEES))
+
+                        .section("date", "note", "amount", "currency") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) " //
+                                        + "(?<note>(Handelsgeb.hr)) " //
+                                        + "\\-(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                        .assign((t, v) -> {
+                            t.setDateTime(asDate(v.get("date")));
+                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+                            t.setAmount(asAmount(v.get("amount")));
+                            t.setNote(v.get("note"));
+                        })
+
+                        .wrap(TransactionItem::new));
         // @formatter:off
         // 01.07.2025 30.06.2025 Erhaltene Zinsen +56,27 EUR
         // @formatter:on
@@ -645,7 +715,6 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}).*" //
                                         + "(?<type>[\\-|\\+])(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
                         .assign((t, v) -> {
-                         v.markAsFailure(Messages.MsgErrorTransactionAlternativeDocumentRequired);
 
                          // Is type --> "-" change from INTEREST to INTEREST_CHARGE
                             if ("-".equals(v.get("type")))

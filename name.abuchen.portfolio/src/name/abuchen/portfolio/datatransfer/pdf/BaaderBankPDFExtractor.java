@@ -1047,6 +1047,128 @@ public class BaaderBankPDFExtractor extends AbstractPDFExtractor
                                                         }))
 
                         .wrap(TransactionItem::new));
+
+        // @formatter:off
+        // 25.11.2025 Coupons/Dividende 24.11.2025 0,95
+        // HSBC MSCI WORLD UCITS ETF
+        // ISIN IE00B4X9L533
+        // STK 8,664
+        // 56392837
+        // Vorgangs-Nr.: WWEK 53468040
+        // @formatter:on
+        var dividendBlock = new Block("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Coupons\\/Dividende) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\.,\\d]+$");
+        type.addBlock(dividendBlock);
+        dividendBlock.set(new Transaction<AccountTransaction>()
+
+                        .subject(() -> new AccountTransaction(AccountTransaction.Type.DIVIDENDS))
+
+                        .section("date", "amount") //
+                        .documentContext("currency") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} Coupons\\/Dividende (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<amount>[\\.,\\d]+)$") //
+                        .assign((t, v) -> {
+                            t.setDateTime(asDate(v.get("date")));
+                            t.setCurrencyCode(v.get("currency"));
+                            t.setAmount(asAmount(v.get("amount")));
+                        })
+                        .oneOf( //
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)$") //
+                                                        .match("^.*$") // numbers or ref
+                                                        .match("^Vorgangs\\-Nr\\.: .*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)$") //
+                                                        .match("^Vorgangs\\-Nr\\.: .*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^Vorgangs\\-Nr\\.: .*$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))),
+                                        section -> section //
+                                                        .attributes("name", "isin") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .assign((t, v) -> t.setSecurity(getOrCreateSecurity(v))))
+                        .wrap(TransactionItem::new));
+
+        // @formatter:off
+        // 28.11.2025 Verkauf 02.12.2025 418,49
+        // VANECK GL.MINING UC.ETF
+        // ISIN IE00BDFBTQ78
+        // STK 9,452-
+        // Vorgangs-Nr.: WWUM 00584145429
+        // @formatter:on
+        var buySellBlock = new Block("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Kauf|Verkauf) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\.,\\d]+( \\-)?$");
+        type.addBlock(buySellBlock);
+        buySellBlock.set(new Transaction<BuySellEntry>()
+
+                        .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
+
+                        .section("type", "date", "amount") //
+                        .documentContext("currency") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<type>(Kauf|Verkauf)) (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<amount>[\\.,\\d]+)( \\-)?$") //
+                        .assign((t, v) -> {
+                            if ("Verkauf".equals(v.get("type")))
+                                t.setType(PortfolioTransaction.Type.SELL);
+                            t.setDate(asDate(v.get("date")));
+                            t.setCurrencyCode(v.get("currency"));
+                            t.setAmount(asAmount(v.get("amount")));
+                        })
+                        .oneOf( //
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)(\\-)?$") //
+                                                        .match("^.*$") //
+                                                        .match("^Vorgangs\\-Nr\\.: .*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)(\\-)?$") //
+                                                        .match("^Vorgangs\\-Nr\\.: .*$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }),
+                                        section -> section //
+                                                        .attributes("name", "isin", "shares") //
+                                                        .match("^(?<name>.*)$") //
+                                                        .match("^ISIN (?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])$") //
+                                                        .match("^(STK|Units|St.ck|Nom\\.|Nominal) (?<shares>[\\.,\\d]+)(\\-)?$") //
+                                                        .assign((t, v) -> {
+                                                            t.setShares(asShares(v.get("shares")));
+                                                            t.setSecurity(getOrCreateSecurity(v));
+                                                        }))
+                        .wrap(BuySellEntryItem::new));
     }
 
     private void addFeesAssetManagerTransaction()

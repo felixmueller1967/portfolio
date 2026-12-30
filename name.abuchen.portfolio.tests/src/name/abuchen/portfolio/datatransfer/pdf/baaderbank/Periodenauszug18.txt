@@ -1,0 +1,41 @@
+PDF Autor: ''
+PDFBox Version: 1.8.16
+-----------------------------------------
+Seite 1/2
+Unterschleißheim, 01.12.2025
+T 00800 00 222 337*
+Scalable Capital Vermögensverw.GmbH
+F +49 89 5150 2442
+Prinzregentenstr. 48 service@baaderbank.de
+80538 München Phillip ****
+Stamm-Nr.: *****    Portfolio: 1
+Konto-Nr.: *******
+IBAN: DE53 **** **** **** **** **
+BLZ: 700 331 00
+BIC: BDWBDEMM
+Vorgangs-Nr.: ******
+Referenz-Nr.: ********
+Perioden-Kontoauszug: EUR-Konto KOPIE
+Periodenauszugs-Nr. 018001
+Buchungstag Erläuterungen Valuta Belastung in EUR Gutschrift in EUR
+Kontostand in EUR am 31.10.2025 13,68
+25.11.2025 Coupons/Dividende 24.11.2025 0,95
+HSBC MSCI WORLD UCITS ETF
+ISIN IE00B4X9L533
+STK 8,664
+56392837
+Vorgangs-Nr.: WWEK 53468040
+28.11.2025 Verkauf 02.12.2025 418,49
+VANECK GL.MINING UC.ETF
+ISIN IE00BDFBTQ78
+STK 9,452-
+Vorgangs-Nr.: WWUM 00584145429
+28.11.2025 Kauf 02.12.2025 611,15 -
+ISHSV-EM DIVID.U.ETF DLD
+ISIN IE00B652H904
+STK 41
+Vorgangs-Nr.: WWUM 00584179500
+Kontostand in EUR am 28.11.2025 41,01
+Bitte beachten Sie Ihre eventuelle Meldepflicht nach § 67 AWV.
+Dieses Dokument wurde maschinell erstellt und wird nicht unterschrieben.
+Baader Bank Aktiengesellschaft Weihenstephaner Straße 4 85716 Unterschleißheim Deutschland T 00800 00 222 337* F +49 89 5150 2442

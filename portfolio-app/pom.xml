@@ -64,6 +64,10 @@
 			<layout>p2</layout>
 			<url>http://portfolio-performance.github.io/bundled-jre/21.0.5</url>
 		</repository>
+		<repository>
+			<id>portfolio-non-maven-dependencies</id>
+			<url>https://portfolio-performance.github.io/portfolio-maven-repo/</url>
+		</repository>
 		<!-- Re-qualified (patched) SWT bundles from the SWT fork update-site. Added as an
 		     available-but-unrooted p2 repository (not a target-definition root) so the
 		     patched org.eclipse.swt host + fragments coexist with the upstream SWT pulled

@@ -11,8 +11,20 @@ import java.util.stream.Stream;
 
 public class FileHelper
 {
-    private static Path testDir = Paths.get(URI.create(ReadingHistoricClientFilesTest.class.getProtectionDomain()
-                    .getCodeSource().getLocation().toString()));
+    private static Path testDir;
+
+    static
+    {
+        try
+        {
+            testDir = Paths.get(ReadingHistoricClientFilesTest.class.getProtectionDomain()
+                            .getCodeSource().getLocation().toURI());
+        }
+        catch (Exception e)
+        {
+            throw new RuntimeException(e);
+        }
+    }
 
     private FileHelper()
     {
