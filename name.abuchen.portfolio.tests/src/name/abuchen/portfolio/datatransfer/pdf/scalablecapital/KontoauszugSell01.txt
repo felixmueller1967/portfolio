@@ -4,3 +4,4 @@ Buchung Wertstellung Beschreibung Betrag
 25.06.2026 29.06.2026 Verkauf eines Finanzinstruments +123,00 EUR
 1,11 Stk. iShares Core Euro Govt Bond (Dist) (IE00B4WXJJ64)
 25.06.2026 29.06.2026 Handelsgebühr -0,99 EUR
+Scalable Capital Bank GmbH • Seitzstraße 8e, 80538 München, Deutschland

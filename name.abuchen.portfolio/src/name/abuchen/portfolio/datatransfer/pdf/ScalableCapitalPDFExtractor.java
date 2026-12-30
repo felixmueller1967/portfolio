@@ -482,7 +482,7 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
     private void addAccountStatementTransaction()
     {
-        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement|Kontoauszug)");
+        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement|(?m)^Kontoauszug[\\s]*$)");
         this.addDocumentTyp(type);
 
         // @formatter:off
@@ -568,51 +568,35 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         .wrap(TransactionItem::new));
 
         // @formatter:off
-        // 29.06.2026 30.06.2026 Kapitalmaßnahme Ausschüttungen 
-        // iShares Emerging Markets Dividend (Dist) (IE00B652H904) +99,47 EUR
+        // 29.06.2026 30.06.2026 Kapitalmaßnahme Ausschüttungen +99,47 EUR
+        // iShares Emerging Markets Dividend (Dist) (IE00B652H904)
         // @formatter:on
         var dividendBlock = new Block(
                         "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Kapitalma.nahme Aussch.ttungen) \\+[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        dividendBlock.setMaxSize(3);
         type.addBlock(dividendBlock);
         dividendBlock.set(new Transaction<AccountTransaction>()
 
                         .subject(() -> new AccountTransaction(AccountTransaction.Type.DIVIDENDS))
 
-                        .section("date", "amount", "currency") //
-                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (Kapitalma.nahme Aussch.ttungen) \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
-                        .assign((t, v) -> {
-                            t.setDateTime(asDate(v.get("date")));
-                            t.setAmount(asAmount(v.get("amount")));
-                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
-                        })
                         .oneOf( //
                                         section -> section //
-                                                        .attributes("name", "isin") //
-                                                        .match("^(?<name>.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
-                                                        .assign((t, v) -> {
-                                                            t.setSecurity(getOrCreateSecurity(v));
-                                                            if (t.getSecurity() != null && !t.getCurrencyCode().equals(t.getSecurity().getCurrencyCode())) {
-                                                                t.addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
-                                                                    name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
-                                                                    name.abuchen.portfolio.money.Money.of(t.getCurrencyCode(), t.getAmount()),
-                                                                    name.abuchen.portfolio.money.Money.of(t.getSecurity().getCurrencyCode(), t.getAmount()),
-                                                                    java.math.BigDecimal.ONE));
-                                                            }
-                                                        }),
+                                                        .attributes("date", "amount", "currency", "name", "nameContinued", "isin") //
+                                                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) Kapitalma.nahme Aussch.ttungen \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<name>\\S.*)$") //
+                                                        .match("^(?<nameContinued>\\S.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign(this::assignAccountStatementDividend),
                                         section -> section //
-                                                        .attributes("name", "isin") //
-                                                        .match("^(?<name>.*)[\\s]*$") //
+                                                        .attributes("date", "amount", "currency", "name", "isin") //
+                                                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) Kapitalma.nahme Aussch.ttungen \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<name>\\S.*)$") //
                                                         .match("^\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
-                                                        .assign((t, v) -> {
-                                                            t.setSecurity(getOrCreateSecurity(v));
-                                                            if (t.getSecurity() != null && !t.getCurrencyCode().equals(t.getSecurity().getCurrencyCode())) {
-                                                                t.addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
-                                                                    name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
-                                                                    name.abuchen.portfolio.money.Money.of(t.getCurrencyCode(), t.getAmount()),
-                                                                    name.abuchen.portfolio.money.Money.of(t.getSecurity().getCurrencyCode(), t.getAmount()),
-                                                                    java.math.BigDecimal.ONE));
-                                                            }
-                                                        }))
+                                                        .assign(this::assignAccountStatementDividend),
+                                        section -> section //
+                                                        .attributes("date", "amount", "currency", "name", "isin") //
+                                                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) Kapitalma.nahme Aussch.ttungen \\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<name>\\S.*) \\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign(this::assignAccountStatementDividend))
 
                         .wrap(TransactionItem::new));
 
@@ -622,60 +606,30 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
         // @formatter:on
         var buySellBlock = new Block(
                         "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} ((Kauf|Verkauf) eines Finanzinstruments)[\\s]*[\\-|\\+][\\.,\\d]+[\\s]*[A-Z]{3}[\\s]*$");
+        buySellBlock.setMaxSize(3);
         type.addBlock(buySellBlock);
         buySellBlock.set(new Transaction<BuySellEntry>()
 
                         .subject(() -> new BuySellEntry(PortfolioTransaction.Type.BUY))
 
-                        .section("date", "type", "amount", "currency") //
-                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) (?<type>(Kauf|Verkauf)) eines Finanzinstruments[\\s]*[\\-|\\+](?<amount>[\\.,\\d]+)[\\s]*(?<currency>[A-Z]{3})[\\s]*$") //
-                        .assign((t, v) -> {
-                            if ("Verkauf".equals(v.get("type")))
-                                t.setType(PortfolioTransaction.Type.SELL);
-
-                            t.setDate(asDate(v.get("date")));
-                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
-                            t.setAmount(asAmount(v.get("amount")));
-                        })
-
                         .oneOf( //
                                         section -> section //
-                                                        .attributes("shares", "name", "isin") //
-                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>.*)[\\s]+\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
-                                                        .assign((t, v) -> {
-                                                            t.setShares(asShares(v.get("shares")));
-                                                            t.setSecurity(getOrCreateSecurity(v));
-                                                            if (t.getPortfolioTransaction().getSecurity() != null) {
-                                                                String txCurrency = t.getPortfolioTransaction().getCurrencyCode();
-                                                                String secCurrency = t.getPortfolioTransaction().getSecurity().getCurrencyCode();
-                                                                if (!txCurrency.equals(secCurrency)) {
-                                                                    t.getPortfolioTransaction().addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
-                                                                        name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
-                                                                        name.abuchen.portfolio.money.Money.of(txCurrency, t.getPortfolioTransaction().getAmount()),
-                                                                        name.abuchen.portfolio.money.Money.of(secCurrency, t.getPortfolioTransaction().getAmount()),
-                                                                        java.math.BigDecimal.ONE));
-                                                                }
-                                                            }
-                                                        }),
+                                                        .attributes("date", "type", "amount", "currency", "shares", "name", "isin") //
+                                                        .match("^(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<type>(Kauf|Verkauf)) eines Finanzinstruments[\\s]*[\\-|\\+](?<amount>[\\.,\\d]+)[\\s]*(?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>\\S.*)[\\s]+\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign(this::assignAccountStatementBuySell),
                                         section -> section //
-                                                        .attributes("shares", "name", "isin") //
-                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>.*)[\\s]*$") //
+                                                        .attributes("date", "type", "amount", "currency", "shares", "name", "nameContinued", "isin") //
+                                                        .match("^(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<type>(Kauf|Verkauf)) eines Finanzinstruments[\\s]*[\\-|\\+](?<amount>[\\.,\\d]+)[\\s]*(?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>\\S.*)$") //
+                                                        .match("^(?<nameContinued>\\S.*)[\\s]+\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
+                                                        .assign(this::assignAccountStatementBuySell),
+                                        section -> section //
+                                                        .attributes("date", "type", "amount", "currency", "shares", "name", "isin") //
+                                                        .match("^(?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<type>(Kauf|Verkauf)) eines Finanzinstruments[\\s]*[\\-|\\+](?<amount>[\\.,\\d]+)[\\s]*(?<currency>[A-Z]{3})[\\s]*$") //
+                                                        .match("^(?<shares>[\\.,\\d]+)[\\s]+Stk\\.[\\s]+(?<name>\\S.*)$") //
                                                         .match("^\\((?<isin>[A-Z]{2}[A-Z0-9]{9}[0-9])\\)[\\s]*$") //
-                                                        .assign((t, v) -> {
-                                                            t.setShares(asShares(v.get("shares")));
-                                                            t.setSecurity(getOrCreateSecurity(v));
-                                                            if (t.getPortfolioTransaction().getSecurity() != null) {
-                                                                String txCurrency = t.getPortfolioTransaction().getCurrencyCode();
-                                                                String secCurrency = t.getPortfolioTransaction().getSecurity().getCurrencyCode();
-                                                                if (!txCurrency.equals(secCurrency)) {
-                                                                    t.getPortfolioTransaction().addUnit(new name.abuchen.portfolio.model.Transaction.Unit(
-                                                                        name.abuchen.portfolio.model.Transaction.Unit.Type.GROSS_VALUE,
-                                                                        name.abuchen.portfolio.money.Money.of(txCurrency, t.getPortfolioTransaction().getAmount()),
-                                                                        name.abuchen.portfolio.money.Money.of(secCurrency, t.getPortfolioTransaction().getAmount()),
-                                                                        java.math.BigDecimal.ONE));
-                                                                }
-                                                            }
-                                                        }))
+                                                        .assign(this::assignAccountStatementBuySell))
 
                         .wrap(BuySellEntryItem::new));
 
@@ -684,6 +638,7 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
         // @formatter:on
         var feesBlock = new Block(
                         "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Handelsgeb.hr) \\-[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        feesBlock.setMaxSize(1);
         type.addBlock(feesBlock);
         feesBlock.set(new Transaction<AccountTransaction>()
 
@@ -1085,6 +1040,40 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         .section("currency", "fee").optional() //
                         .match("^Order fees [\\-|\\+](?<fee>[\\.,\\d]+) (?<currency>[A-Z]{3}).*$") //
                         .assign((t, v) -> processFeeEntries(t, v, type));
+    }
+
+    private void assignAccountStatementDividend(AccountTransaction t, PDFParser.ParsedData v)
+    {
+        t.setDateTime(asDate(v.get("date")));
+        t.setAmount(asAmount(v.get("amount")));
+        t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+        t.setSecurity(getOrCreateSecurity(v));
+        checkCurrencyMismatch(t, v);
+    }
+
+    private void assignAccountStatementBuySell(BuySellEntry t, PDFParser.ParsedData v)
+    {
+        if ("Verkauf".equals(v.get("type")))
+            t.setType(PortfolioTransaction.Type.SELL);
+
+        t.setDate(asDate(v.get("date")));
+        t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+        t.setAmount(asAmount(v.get("amount")));
+        t.setShares(asShares(v.get("shares")));
+        t.setSecurity(getOrCreateSecurity(v));
+        checkCurrencyMismatch(t.getPortfolioTransaction(), v);
+    }
+
+    private void checkCurrencyMismatch(name.abuchen.portfolio.model.Transaction tx, PDFParser.ParsedData v)
+    {
+        var security = tx.getSecurity();
+        if (security != null)
+        {
+            var txCurrency = tx.getCurrencyCode();
+            var secCurrency = security.getCurrencyCode();
+            if (secCurrency == null || !txCurrency.equals(secCurrency))
+                v.markAsFailure(Messages.MsgErrorTransactionAlternativeDocumentRequired);
+        }
     }
 
     @Override

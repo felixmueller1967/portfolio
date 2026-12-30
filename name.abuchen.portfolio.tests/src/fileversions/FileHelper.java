@@ -2,7 +2,7 @@ package fileversions;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -20,7 +20,7 @@ public class FileHelper
             testDir = Paths.get(ReadingHistoricClientFilesTest.class.getProtectionDomain()
                             .getCodeSource().getLocation().toURI());
         }
-        catch (Exception e)
+        catch (URISyntaxException e)
         {
             throw new RuntimeException(e);
         }

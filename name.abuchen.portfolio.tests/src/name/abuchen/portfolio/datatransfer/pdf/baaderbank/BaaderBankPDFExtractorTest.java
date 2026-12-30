@@ -5226,13 +5226,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug01.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(countSecurities(results), is(2L));
+        assertThat(countBuySell(results), is(2L));
         assertThat(countAccountTransactions(results), is(1L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(1));
+        assertThat(results.size(), is(5));
         new AssertImportActions().check(results, "EUR");
 
         // check transaction
@@ -5260,18 +5260,18 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug02.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(3L));
+        assertThat(countSecurities(results), is(4L));
+        assertThat(countBuySell(results), is(4L));
+        assertThat(countAccountTransactions(results), is(5L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(3));
+        assertThat(results.size(), is(13));
         new AssertImportActions().check(results, "EUR");
 
         // check transaction
         var iter = results.stream().filter(TransactionItem.class::isInstance).iterator();
-        assertThat(results.stream().filter(TransactionItem.class::isInstance).count(), is(3L));
+        assertThat(results.stream().filter(TransactionItem.class::isInstance).count(), is(5L));
 
         var item = iter.next();
 
@@ -5314,18 +5314,18 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug03.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countSecurities(results), is(12L));
+        assertThat(countBuySell(results), is(12L));
+        assertThat(countAccountTransactions(results), is(3L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(1));
+        assertThat(results.size(), is(27));
         new AssertImportActions().check(results, "EUR");
 
         // check transaction
         var iter = results.stream().filter(TransactionItem.class::isInstance).iterator();
-        assertThat(results.stream().filter(TransactionItem.class::isInstance).count(), is(1L));
+        assertThat(results.stream().filter(TransactionItem.class::isInstance).count(), is(3L));
 
         var item = iter.next();
 
@@ -5500,13 +5500,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug08.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countSecurities(results), is(16L));
+        assertThat(countBuySell(results), is(15L));
+        assertThat(countAccountTransactions(results), is(3L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(1));
+        assertThat(results.size(), is(34));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5524,13 +5524,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug09.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(countSecurities(results), is(7L));
+        assertThat(countBuySell(results), is(7L));
         assertThat(countAccountTransactions(results), is(7L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(7));
+        assertThat(results.size(), is(21));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5571,23 +5571,36 @@ public class BaaderBankPDFExtractorTest
 
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug10.txt"), errors);
 
-        assertThat(errors.size(), is(1));
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(2L));
+        assertThat(countAccountTransactions(results), is(1L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(0));
+        assertThat(results.size(), is(6));
+        new AssertImportActions().check(results, "EUR");
 
-        var firstError = errors.get(0);
+        assertThat(results, hasItem(dividend( //
+                        hasDate("2024-05-03T00:00"), hasShares(5), //
+                        hasSource("Periodenauszug10.txt"), //
+                        hasNote("Vorgangs-Nr.: WWEK 93422130"), //
+                        hasAmount("EUR", 8.00), hasGrossValue("EUR", 8.00), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
-        assertTrue(firstError instanceof UnsupportedOperationException);
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2024-05-03T00:00"), hasShares(64), //
+                        hasSource("Periodenauszug10.txt"), //
+                        hasNote("Vorgangs-Nr.: WWUM 76365489249"), //
+                        hasAmount("EUR", 1055.55), hasGrossValue("EUR", 1055.55), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
-        var expectedErrorMessage = MessageFormat.format(Messages.PDFdbMsgCannotDetermineFileType,
-                        "Baader Bank AG / Scalable Capital Vermögensverwaltung GmbH / Traders Place GmbH & Co. KGaA",
-                        "Periodenauszug10.txt");
-        assertEquals(expectedErrorMessage, firstError.getMessage());
+        assertThat(results, hasItem(purchase( //
+                        hasDate("2024-05-07T00:00"), hasShares(0.098), //
+                        hasSource("Periodenauszug10.txt"), //
+                        hasNote("Vorgangs-Nr.: WWUM 41305394494"), //
+                        hasAmount("EUR", 49.63), hasGrossValue("EUR", 49.63), //
+                        hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
 
     @Test
@@ -5600,13 +5613,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug11.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
         assertThat(countAccountTransactions(results), is(2L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(2));
+        assertThat(results.size(), is(4));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5628,13 +5641,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug12.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
+        assertThat(countSecurities(results), is(1L));
         assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(1L));
+        assertThat(countAccountTransactions(results), is(2L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(1));
+        assertThat(results.size(), is(3));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5652,13 +5665,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug13.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(countSecurities(results), is(2L));
+        assertThat(countBuySell(results), is(2L));
         assertThat(countAccountTransactions(results), is(5L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(1L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(5));
+        assertThat(results.size(), is(9));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5697,13 +5710,13 @@ public class BaaderBankPDFExtractorTest
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug14.txt"), errors);
 
         assertThat(errors, empty());
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(countSecurities(results), is(1L));
+        assertThat(countBuySell(results), is(1L));
         assertThat(countAccountTransactions(results), is(3L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(3));
+        assertThat(results.size(), is(5));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -5728,31 +5741,15 @@ public class BaaderBankPDFExtractorTest
 
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug15.txt"), errors);
 
-        // Check if the results list is not empty
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
-        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(17L));
+        assertThat(countBuySell(results), is(16L));
+        assertThat(countAccountTransactions(results), is(5L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(0));
-        assertTrue(results.isEmpty());
+        assertThat(results.size(), is(38));
         new AssertImportActions().check(results, "EUR");
-
-        // Check if at least one error is present
-        assertTrue(!errors.isEmpty());
-
-        // Extract the first error from the list
-        var firstError = errors.get(0);
-
-        // Check if the first error is an UnsupportedOperationException
-        assertTrue(firstError instanceof UnsupportedOperationException);
-
-        // Check the error message of the first error
-        var expectedErrorMessage = MessageFormat.format(Messages.PDFdbMsgCannotDetermineFileType,
-                        "Baader Bank AG / Scalable Capital Vermögensverwaltung GmbH / Traders Place GmbH & Co. KGaA",
-                        "Periodenauszug15.txt");
-        assertEquals(expectedErrorMessage, firstError.getMessage());
     }
 
     @Test
@@ -5800,13 +5797,14 @@ public class BaaderBankPDFExtractorTest
 
         var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "Periodenauszug17.txt"), errors);
 
-        assertThat(countSecurities(results), is(0L));
-        assertThat(countBuySell(results), is(0L));
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(3L));
+        assertThat(countBuySell(results), is(3L));
         assertThat(countAccountTransactions(results), is(1L));
         assertThat(countAccountTransfers(results), is(0L));
         assertThat(countItemsWithFailureMessage(results), is(0L));
         assertThat(countSkippedItems(results), is(0L));
-        assertThat(results.size(), is(1));
+        assertThat(results.size(), is(7));
         new AssertImportActions().check(results, "EUR");
 
         // assert transaction
@@ -6375,11 +6373,12 @@ public class BaaderBankPDFExtractorTest
         assertThat(results, hasItem(security( //
                         hasIsin("IE00B4X9L533"), hasTicker(null), //
                         hasName("HSBC MSCI WORLD UCITS ETF"), //
-                        hasCurrencyCode(null))));
+                        hasCurrencyCode("EUR"))));
 
         assertThat(results, hasItem(dividend( //
-                        hasDate("2025-11-25T00:00"), hasShares(8.664), //
+                        hasDate("2025-11-24T00:00"), hasShares(8.664), //
                         hasSource("Periodenauszug18.txt"), //
+                        hasNote("Vorgangs-Nr.: WWEK 53468040"), //
                         hasAmount("EUR", 0.95), hasGrossValue("EUR", 0.95), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
@@ -6387,11 +6386,12 @@ public class BaaderBankPDFExtractorTest
         assertThat(results, hasItem(security( //
                         hasIsin("IE00BDFBTQ78"), hasTicker(null), //
                         hasName("VANECK GL.MINING UC.ETF"), //
-                        hasCurrencyCode(null))));
+                        hasCurrencyCode("EUR"))));
 
         assertThat(results, hasItem(sale( //
                         hasDate("2025-11-28T00:00"), hasShares(9.452), //
                         hasSource("Periodenauszug18.txt"), //
+                        hasNote("Vorgangs-Nr.: WWUM 00584145429"), //
                         hasAmount("EUR", 418.49), hasGrossValue("EUR", 418.49), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
 
@@ -6399,11 +6399,12 @@ public class BaaderBankPDFExtractorTest
         assertThat(results, hasItem(security( //
                         hasIsin("IE00B652H904"), hasTicker(null), //
                         hasName("ISHSV-EM DIVID.U.ETF DLD"), //
-                        hasCurrencyCode(null))));
+                        hasCurrencyCode("EUR"))));
 
         assertThat(results, hasItem(purchase( //
                         hasDate("2025-11-28T00:00"), hasShares(41.0), //
                         hasSource("Periodenauszug18.txt"), //
+                        hasNote("Vorgangs-Nr.: WWUM 00584179500"), //
                         hasAmount("EUR", 611.15), hasGrossValue("EUR", 611.15), //
                         hasTaxes("EUR", 0.00), hasFees("EUR", 0.00))));
     }
