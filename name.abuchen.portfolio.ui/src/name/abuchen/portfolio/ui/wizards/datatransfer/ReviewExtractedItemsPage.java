@@ -589,7 +589,7 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
 
             if (accountsByCurrency.isEmpty())
             {
-                var message = new Label(primaryContainer, SWT.NONE);
+                var message = new Label(secondaryContainer, SWT.NONE);
                 message.setText(MessageFormat.format(Messages.LabelCreateAccountFirst, currency));
             }
             else
@@ -622,7 +622,8 @@ public class ReviewExtractedItemsPage extends AbstractWizardPage implements Impo
 
         primaryContainer.layout(true);
         secondaryContainer.layout(true);
-        primaryContainer.getParent().getParent().layout(true);
+        primaryContainer.getParent().layout(true, true);
+        primaryContainer.getParent().getParent().layout(true, true);
 
         preselectDropDowns();
     }

@@ -18,7 +18,9 @@ import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasSource;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasTaxes;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasTicker;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.hasWkn;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.inboundCash;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.interest;
+import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.outboundCash;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.purchase;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.removal;
 import static name.abuchen.portfolio.datatransfer.ExtractorMatchers.sale;
@@ -2660,6 +2662,83 @@ public class ScalableCapitalPDFExtractorTest
                         hasNote("Handelsgebühr"), //
                         hasSource("KontoauszugSell01.txt"), //
                         hasAmount("EUR", 0.99))));
+    }
+
+    @Test
+    public void testKontoauszugLeer01()
+    {
+        var extractor = new ScalableCapitalPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "KontoauszugLeer01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(0L));
+        assertThat(countAccountTransfers(results), is(0L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(1L));
+        assertThat(results.size(), is(1));
+        new AssertImportActions().check(results, "EUR");
+
+        assertThat(results, hasItem(skippedItem( //
+                        "Keine Kontobewegungen in diesem Zeitraum", //
+                        deposit( //
+                                        hasDate("2026-11-30"), //
+                                        hasSource("KontoauszugLeer01.txt"), //
+                                        hasAmount("EUR", 0.00)))));
+    }
+
+    @Test
+    public void testKontoauszugAbhebung01()
+    {
+        var extractor = new ScalableCapitalPDFExtractor(new Client());
+
+        List<Exception> errors = new ArrayList<>();
+
+        var results = extractor.extract(PDFInputFile.loadTestCase(getClass(), "KontoauszugAbhebung01.txt"), errors);
+
+        assertThat(errors, empty());
+        assertThat(countSecurities(results), is(0L));
+        assertThat(countBuySell(results), is(0L));
+        assertThat(countAccountTransactions(results), is(3L));
+        assertThat(countAccountTransfers(results), is(1L));
+        assertThat(countItemsWithFailureMessage(results), is(0L));
+        assertThat(countSkippedItems(results), is(0L));
+        assertThat(results.size(), is(4));
+        new AssertImportActions().check(results, "EUR");
+
+        assertThat(results, hasItem(deposit( //
+                        hasDate("2026-08-13"), //
+                        hasNote("Neue Einzahlung auf das Geldkonto"), //
+                        hasSource("KontoauszugAbhebung01.txt"), //
+                        hasAmount("EUR", 50.00))));
+
+        assertThat(results, hasItem(outboundCash( //
+                        hasDate("2026-08-13"), //
+                        hasNote("Überweisung"), //
+                        hasSource("KontoauszugAbhebung01.txt"), //
+                        hasAmount("EUR", 50.00))));
+
+        assertThat(results, hasItem(inboundCash( //
+                        hasDate("2026-08-13"), //
+                        hasNote("Überweisung"), //
+                        hasSource("KontoauszugAbhebung01.txt"), //
+                        hasAmount("EUR", 50.00))));
+
+        assertThat(results, hasItem(deposit( //
+                        hasDate("2026-10-20"), //
+                        hasNote("Überweisung"), //
+                        hasSource("KontoauszugAbhebung01.txt"), //
+                        hasAmount("EUR", 250.00))));
+
+        assertThat(results, hasItem(removal( //
+                        hasDate("2026-10-20"), //
+                        hasNote("Abhebung vom Geldkonto"), //
+                        hasSource("KontoauszugAbhebung01.txt"), //
+                        hasAmount("EUR", 250.00))));
     }
 
 }

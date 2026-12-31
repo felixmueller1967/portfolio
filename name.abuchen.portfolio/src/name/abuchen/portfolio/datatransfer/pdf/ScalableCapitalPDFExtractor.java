@@ -3,6 +3,7 @@ package name.abuchen.portfolio.datatransfer.pdf;
 import static name.abuchen.portfolio.datatransfer.ExtractorUtils.checkAndSetGrossUnit;
 import static name.abuchen.portfolio.util.TextUtil.trim;
 
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Map;
 
@@ -12,6 +13,7 @@ import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Block;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.DocumentType;
 import name.abuchen.portfolio.datatransfer.pdf.PDFParser.Transaction;
 import name.abuchen.portfolio.model.AccountTransaction;
+import name.abuchen.portfolio.model.AccountTransferEntry;
 import name.abuchen.portfolio.model.BuySellEntry;
 import name.abuchen.portfolio.model.Client;
 import name.abuchen.portfolio.model.PortfolioTransaction;
@@ -482,16 +484,29 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
     private void addAccountStatementTransaction()
     {
-        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement|(?m)^Kontoauszug[\\s]*$)");
+        final var type = new DocumentType("(Verrechnungskonto|Cash Account Statement|(?m)^Kontoauszug[\\s]*$)",
+                        documentContext -> documentContext //
+                                        .section("date", "currency").multipleTimes().optional() //
+                                        .match("^Kontostand am (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) [\\-\\+]?[\\.,\\d]+ (?<currency>[A-Z]{3})[\\s]*$") //
+                                        .assign((ctx, v) -> {
+                                            ctx.put("statementDate", v.get("date"));
+                                            ctx.put("statementCurrency", v.get("currency"));
+                                        })
+
+                                        .section("date").optional() //
+                                        .match("^Zeitraum [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} \\- (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4})[\\s]*$") //
+                                        .assign((ctx, v) -> ctx.put("statementDate", v.get("date"))));
         this.addDocumentTyp(type);
 
         // @formatter:off
         // 07.04.2025 07.04.2025 Überweisung +29.715,63 EUR
         // 14.08.2025 15.08.2025 Lastschrift +558,52 EUR
+        // 13.08.2026 13.08.2026 Neue Einzahlung auf das Geldkonto +50,00 EUR
         // @formatter:on
         var depositBlock = new Block("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} " //
                         + "(.berweisung" //
                         + "|Lastschrift" //
+                        + "|Neue Einzahlung auf das Geldkonto" //
                         + "|Direct debit) " //
                         + "\\+[\\.,\\d]+ [A-Z]{3}[\\s]*$");
         type.addBlock(depositBlock);
@@ -503,6 +518,7 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) " //
                                         + "(?<note>(.berweisung" //
                                         + "|Lastschrift" //
+                                        + "|Neue Einzahlung auf das Geldkonto" //
                                         + "|Direct debit)) " //
                                         + "\\+(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
                         .assign((t, v) -> {
@@ -516,9 +532,12 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
         // @formatter:off
         // 03.04.2025 04.04.2025 Prime-Abonnementgebühr -4,99 EUR
+        // 20.10.2026 20.10.2026 Abhebung vom Geldkonto -250,00 EUR
         // @formatter:on
-        var removalBlock = new Block(
-                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (Prime\\-Abonnementgeb.hr) \\-[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        var removalBlock = new Block("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} " //
+                        + "(Prime\\-Abonnementgeb.hr" //
+                        + "|Abhebung vom Geldkonto) " //
+                        + "\\-[\\.,\\d]+ [A-Z]{3}[\\s]*$");
         type.addBlock(removalBlock);
         removalBlock.set(new Transaction<AccountTransaction>()
 
@@ -526,7 +545,8 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
                         .section("date", "note", "amount", "currency") //
                         .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) " //
-                                        + "(?<note>(Prime\\-Abonnementgeb.hr)) " //
+                                        + "(?<note>(Prime\\-Abonnementgeb.hr" //
+                                        + "|Abhebung vom Geldkonto)) " //
                                         + "\\-(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
                         .assign((t, v) -> {
                             t.setDateTime(asDate(v.get("date")));
@@ -536,6 +556,29 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
                         })
 
                         .wrap(TransactionItem::new));
+
+        // @formatter:off
+        // 04.09.2026 04.09.2026 Überweisung -45,03 EUR
+        // @formatter:on
+        var transferOutBlock = new Block(
+                        "^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} [\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (.berweisung) \\-[\\.,\\d]+ [A-Z]{3}[\\s]*$");
+        type.addBlock(transferOutBlock);
+        transferOutBlock.set(new Transaction<AccountTransferEntry>()
+
+                        .subject(AccountTransferEntry::new)
+
+                        .section("date", "note", "amount", "currency") //
+                        .match("^[\\d]{2}\\.[\\d]{2}\\.[\\d]{4} (?<date>[\\d]{2}\\.[\\d]{2}\\.[\\d]{4}) " //
+                                        + "(?<note>.berweisung) " //
+                                        + "\\-(?<amount>[\\.,\\d]+) (?<currency>[A-Z]{3})[\\s]*$") //
+                        .assign((t, v) -> {
+                            t.setDate(asDate(v.get("date")));
+                            t.setCurrencyCode(asCurrencyCode(v.get("currency")));
+                            t.setAmount(asAmount(v.get("amount")));
+                            t.setNote(v.get("note"));
+                        })
+
+                        .wrap(t -> new AccountTransferItem(t, true)));
 
         // @formatter:off
         // 01.07.2025 30.06.2025 Abgezogener oder erstatteter Solidaritätszuschlag auf Kundenebene -0,77 EUR
@@ -707,6 +750,32 @@ public class ScalableCapitalPDFExtractor extends AbstractPDFExtractor
 
                             return new TransactionItem(t);
                         }));
+
+        // @formatter:off
+        // Keine Kontobewegungen in diesem Zeitraum
+        // @formatter:on
+        var noTransactionsBlock = new Block("^Keine Kontobewegungen in diesem Zeitraum[\\s]*$");
+        noTransactionsBlock.setMaxSize(1);
+        type.addBlock(noTransactionsBlock);
+        noTransactionsBlock.set(new Transaction<AccountTransaction>()
+
+                        .subject(() -> new AccountTransaction(AccountTransaction.Type.DEPOSIT))
+
+                        .section("note") //
+                        .documentContextOptionally("statementDate", "statementCurrency") //
+                        .match("^(?<note>Keine Kontobewegungen in diesem Zeitraum)[\\s]*$") //
+                        .assign((t, v) -> {
+                            if (v.containsKey("statementDate"))
+                                t.setDateTime(asDate(v.get("statementDate")));
+                            else
+                                t.setDateTime(LocalDate.now().atStartOfDay());
+
+                            t.setCurrencyCode(asCurrencyCode(v.get("statementCurrency")));
+                            t.setAmount(0L);
+                            t.setNote(v.get("note"));
+                        })
+
+                        .wrap(t -> new SkippedItem(new TransactionItem(t), t.getNote())));
     }
 
     private void addTaxAdjustmentTransaction()
